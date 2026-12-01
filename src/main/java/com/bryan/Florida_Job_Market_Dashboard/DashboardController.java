@@ -31,10 +31,19 @@ public class DashboardController {
     @GetMapping("/")
     public String dashboard(Model model) {
 
-        // Get all jobs from MySQL
-        List<Job> jobs = jobRepository.findAll();
+       // Get all jobs from MySQL
+List<Job> allJobs = jobRepository.findAll();
 
-
+// Remove duplicate listings before displaying results
+List<Job> jobs = allJobs.stream()
+        .collect(Collectors.toMap(
+                Job::getJobId,
+                job -> job,
+                (existing, duplicate) -> existing
+        ))
+        .values()
+        .stream()
+        .toList();
         // ==========================================
         // TOTAL JOBS
         // ==========================================
