@@ -12,7 +12,10 @@ public class Job {
     @Id
     @Column(name = "job_id")
     private String jobId;
-
+    
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+    
     @Column(name = "title")
     private String title;
 
@@ -221,5 +224,13 @@ public class Job {
 
         // If there is no comma, keep the original location
         return normalized;
+    }
+
+    public boolean isActive() {
+    return active;
+    }
+
+    public void setActive(boolean active) {
+    this.active = active;
     }
 }
