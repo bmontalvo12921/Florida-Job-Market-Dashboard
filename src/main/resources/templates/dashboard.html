@@ -70,9 +70,17 @@
         .card {
             background: white;
             border-radius: 10px;
-            padding: 22px;
+            padding: 20px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
         }
+          
+      .chart-card.full-width {
+          grid-column: 1 / -1;
+      }
+
+      .scatter-container {
+          height: 380px;
+      }
 
         .card-title {
             color: #6b7280;
@@ -167,6 +175,21 @@
             height: 320px;
             position: relative;
         }
+          <!-- SALARY VS POSTING AGE -->
+
+      <div class="chart-card full-width">
+
+          <h2>
+              Salary vs. Posting Age
+          </h2>
+
+          <div class="chart-container scatter-container">
+
+              <canvas id="salaryAgeChart"></canvas>
+
+          </div>
+
+      </div>
 
         /* ================================
            JOB LISTINGS
@@ -690,7 +713,9 @@
                         th:data-location="${job.normalizedLocation}"
                         th:data-contract="${job.contractType}"
                         th:data-salary-min="${job.salaryMin}"
-                        th:data-salary-max="${job.salaryMax}">
+                        th:data-salary-max="${job.salaryMax}"
+                        th:data-created="${job.created}"
+                        th:data-salary-predicted="${job.salaryPredicted}">
 
                     <td>
 
