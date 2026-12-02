@@ -175,21 +175,7 @@
             height: 320px;
             position: relative;
         }
-          <!-- SALARY VS POSTING AGE -->
-
-      <div class="chart-card full-width">
-
-          <h2>
-              Salary vs. Posting Age
-          </h2>
-
-          <div class="chart-container scatter-container">
-
-              <canvas id="salaryAgeChart"></canvas>
-
-          </div>
-
-      </div>
+       
 
         /* ================================
            JOB LISTINGS
@@ -662,7 +648,12 @@
             </div>
 
         </div>
-
+<div class="chart-card full-width">
+    <h2>Salary vs. Posting Age</h2>
+    <div class="chart-container scatter-container">
+        <canvas id="salaryAgeChart"></canvas>
+    </div>
+</div>
     </section>
 
     <!-- JOB LISTINGS -->
@@ -1030,7 +1021,9 @@
                 parseFloat(row.dataset.salaryMin) || 0,
 
             salaryMax:
-                parseFloat(row.dataset.salaryMax) || 0
+                parseFloat(row.dataset.salaryMax) || 0,
+            created:
+              row.dataset.created || ""
 
         };
 
@@ -1192,7 +1185,7 @@
     let salaryChart = null;
     let companyChart = null;
     let contractChart = null;
-
+    let salaryAgeChart = null;
 
     /* ================================
        UPDATE CHART DATA
@@ -1295,6 +1288,7 @@
         updateCompanyChart(topCompanies);
         updateContractChart(contracts);
         updateSalaryChart(salaryRanges);
+        updateSalaryAgeChart(filteredJobs);
 
     }
 
@@ -1508,6 +1502,107 @@
             );
 
     }
+      function updateSalaryAgeChart(jobs) {
+
+    if (salaryAgeChart) {
+        salaryAgeChart.destroy();
+    }
+
+    const today = new Date();
+
+    const points = jobs
+        .map(job => {
+
+            const postedDate = new Date(job.created);
+
+            const salary =
+                job.salaryMin > 0 && job.salaryMax > 0
+                    ? (job.salaryMin + job.salaryMax) / 2
+                    : job.salaryMin > 0
+                        ? job.salaryMin
+                        : job.salaryMax;
+
+            if (
+                !job.created ||
+                isNaN(postedDate.getTime()) ||
+                salary <= 0
+            ) {
+                return null;
+            }
+
+            const ageDays = Math.max(
+                0,
+                Math.floor(
+                    (today - postedDate) / (1000 * 60 * 60 * 24)
+                )
+            );
+
+            return {
+                x: ageDays,
+                y: salary,
+                title: job.title,
+                company: job.company,
+                location: job.location
+            };
+
+        })
+        .filter(point => point !== null);
+
+    salaryAgeChart = new Chart(
+        document.getElementById("salaryAgeChart"),
+        {
+            type: "scatter",
+            data: {
+                datasets: [{
+                    label: "Job Listings",
+                    data: points
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: "Days Since Posting"
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: "Listed Salary"
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return "$" + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const point = context.raw;
+
+                                return [
+                                    point.title,
+                                    "Company: " + point.company,
+                                    "Location: " + point.location,
+                                    "Age: " + point.x + " days",
+                                    "Listed salary: $" +
+                                        point.y.toLocaleString()
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+}
 
 
     /* ================================
