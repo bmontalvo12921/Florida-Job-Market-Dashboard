@@ -113,7 +113,7 @@
 
         .filter-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
             gap: 12px;
         }
 
@@ -575,6 +575,9 @@
                 </option>
 
             </select>
+              <select id="educationFilter">
+                <option value="">All Education Levels</option>
+            </select>
 
             <button
                     type="button"
@@ -648,12 +651,18 @@
             </div>
 
         </div>
-<div class="chart-card full-width">
-    <h2>Salary vs. Posting Age</h2>
-    <div class="chart-container scatter-container">
-        <canvas id="salaryAgeChart"></canvas>
-    </div>
-</div>
+      <div class="chart-card full-width">
+          <h2>Salary vs. Posting Age</h2>
+          <div class="chart-container scatter-container">
+              <canvas id="salaryAgeChart"></canvas>
+          </div>
+            </div>
+         <div class="chart-card">
+          <h2>Jobs by Education Level</h2>
+          <div class="chart-container">
+              <canvas id="educationChart"></canvas>
+          </div>
+      </div>       
     </section>
 
     <!-- JOB LISTINGS -->
@@ -685,6 +694,7 @@
                     <th>Location</th>
                     <th>Salary</th>
                     <th>Contract</th>
+                    <th>Education Level</th>
                     <th>Posted</th>
                     <th>Details</th>
 
@@ -694,7 +704,7 @@
 
                 <tbody>
 
-                <!-- FIXED: no HTML comments inside the opening TR tag -->
+                
 
                 <tr
                         th:each="job : ${jobs}"
@@ -703,6 +713,7 @@
                         th:data-company="${job.company}"
                         th:data-location="${job.normalizedLocation}"
                         th:data-contract="${job.contractType}"
+                        th:data-education="${job.educationLevel}"
                         th:data-salary-min="${job.salaryMin}"
                         th:data-salary-max="${job.salaryMax}"
                         th:data-created="${job.created}"
@@ -769,6 +780,12 @@
                         </span>
 
                     </td>
+                      <td>
+                            <span th:text="${job.educationLevel != null and !#strings.isEmpty(job.educationLevel)
+                                ? job.educationLevel : 'Not specified'}">
+                                Not specified
+                            </span>
+                   </td>
 
                     <td>
 
@@ -788,6 +805,7 @@
                                 th:data-location="${job.normalizedLocation}"
                                 th:data-contract="${job.contractType}"
                                 th:data-time="${job.contractTime}"
+                                th:data-education="${job.educationLevel}"
                                 th:data-salary-min="${job.salaryMin}"
                                 th:data-salary-max="${job.salaryMax}"
                                 th:data-created="${job.created}"
@@ -881,20 +899,27 @@
 
             <div class="meta-box">
 
-                <div class="meta-label">
-                    Contract
-                </div>
+    <div class="meta-label">
+        Contract
+    </div>
 
-                <div
-                        class="meta-value"
-                        id="modalContract">
+    <div class="meta-value" id="modalContract">
+        Not listed
+    </div>
 
-                    Not listed
+</div>
 
-                </div>
+<div class="meta-box">
 
-            </div>
+    <div class="meta-label">
+        Education Level
+    </div>
 
+    <div class="meta-value" id="modalEducation">
+        Not specified
+    </div>
+
+</div>
             <div class="meta-box">
 
                 <div class="meta-label">
@@ -963,6 +988,8 @@
         Array.from(
             document.querySelectorAll(".job-row")
         );
+      const educationFilter =
+    document.getElementById("educationFilter");
 
     const searchInput =
         document.getElementById("searchInput");
@@ -1016,6 +1043,8 @@
 
             contract:
                 row.dataset.contract || "",
+            education:
+                row.dataset.education || "",
 
             salaryMin:
                 parseFloat(row.dataset.salaryMin) || 0,
@@ -1113,6 +1142,20 @@
             contractFilter.appendChild(option);
 
         });
+        const educationLevels =
+    [...new Set(
+        jobData
+            .map(job => job.education|| "Not specified" )
+    )].sort();
+
+      educationLevels.forEach(level => {
+         const option = document.createElement("option");
+
+          option.value = level;
+          option.textContent = level;
+
+          educationFilter.appendChild(option);
+});
 
     }
 
@@ -1136,6 +1179,8 @@
 
         const contract =
             contractFilter.value;
+        const education = 
+              educationFilter.value;  
 
         return jobData.filter(job => {
 
@@ -1164,12 +1209,16 @@
             const contractMatch =
                 !contract ||
                 job.contract === contract;
-
+                     
+           const educationMatch =
+                !education ||
+                (job.education || "Not specified") === education;
             return (
                 searchMatch &&
                 locationMatch &&
                 companyMatch &&
-                contractMatch
+                contractMatch &&
+                educationMatch
             );
 
         });
@@ -1185,6 +1234,7 @@
     let salaryChart = null;
     let companyChart = null;
     let contractChart = null;
+    let educationChart = null;  
     let salaryAgeChart = null;
 
     /* ================================
@@ -1196,6 +1246,7 @@
         const locations = {};
         const companies = {};
         const contracts = {};
+        const educationLevels = {};  
 
         const salaryRanges = {
 
@@ -1230,6 +1281,11 @@
                     (contracts[job.contract] || 0) + 1;
 
             }
+              const education = job.education || "Not specified";
+
+                  educationLevels[education] =
+                (educationLevels[education] || 0) + 1;
+              
 
             const salary =
                 job.salaryMin > 0
@@ -1287,6 +1343,7 @@
         updateLocationChart(topLocations);
         updateCompanyChart(topCompanies);
         updateContractChart(contracts);
+        updateEducationChart(educationLevels);
         updateSalaryChart(salaryRanges);
         updateSalaryAgeChart(filteredJobs);
 
@@ -1447,6 +1504,34 @@
             );
 
     }
+ /* ================================
+       Education Chart
+       ================================ */
+      
+      function updateEducationChart(data) {
+
+    if (educationChart) {
+        educationChart.destroy();
+    }
+
+    educationChart = new Chart(
+        document.getElementById("educationChart"),
+        {
+            type: "doughnut",
+            data: {
+                labels: Object.keys(data),
+                datasets: [{
+                    label: "Jobs",
+                    data: Object.values(data)
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        }
+    );
+}
 
 
     /* ================================
@@ -1745,6 +1830,8 @@
 
         const time =
             button.dataset.time || "Not listed";
+        const education=
+              button.dataset.education || "Not specified";
 
         const description =
             button.dataset.description ||
@@ -1820,6 +1907,8 @@
         document.getElementById("modalTime")
             .textContent =
             time;
+        document.getElementById("modalEducation")
+            .textContent = education;  
 
         document.getElementById("modalDescription")
             .textContent =
@@ -1966,6 +2055,10 @@
         "change",
         updateDashboard
     );
+    educationFilter.addEventListener(
+          "change",
+          updateDashboard
+     );
 
 
     /* ================================
@@ -1983,6 +2076,8 @@
             companyFilter.value = "";
 
             contractFilter.value = "";
+
+            educationFilter.value = ""; 
 
             updateDashboard();
 
